@@ -1,6 +1,6 @@
 ---
 name: opening-a-pr
-description: Write or update a pull request's description as a short briefing a reviewer reads before the code - why it exists, what it rests on, the order to read it in, the steps a person runs, and what was verified - with optional parts chosen by rule. Use when opening a PR, from work-issue or by hand, and when asked to write or change a PR description ("PR の説明を書いて", "description を直して", "流れの図を足して", "全体像を消して").
+description: Write or update a pull request's description as a short briefing a reviewer reads before the code - why it exists, what it rests on, the files it changes, the steps a person runs, and what was verified - with optional parts chosen by rule. Use when opening a PR, from work-issue or by hand, and when asked to write or change a PR description ("PR の説明を書いて", "description を直して", "流れの図を足して", "全体像を消して").
 argument-hint: "[PR number or URL, when the PR already exists]"
 ---
 
@@ -19,9 +19,9 @@ A reviewer reads the description once, before the code, to learn why the change 
 
 <optional parts>
 
-## コードを読む順番
-<only when the change spans several files or steps that read best in an order>
-1. [<path>](<link pinned to the commit SHA>): <one phrase>
+## 変更点
+<only when the change spans several files or steps>
+- [<path>](<link pinned to the commit SHA>): <one phrase>
 <mark the central file; name files not to read, such as generated code>
 
 ## 手順
@@ -54,7 +54,7 @@ The description stays within 40 lines, counting non-empty lines outside diagrams
 After writing it, report one line for the conditional sections and optional parts put in and one for those left out, each with its reason, so the user can add or remove one by name:
 
 ```
-入れた: 全体像(PR を積んでいる)、コードを読む順番(3つのパッケージにまたがる)
+入れた: 全体像(PR を積んでいる)、変更点(3つのパッケージにまたがる)
 入れなかった: 流れの図(1つのファイルで閉じている)、設計の変更(issue のとおり)、選ばなかった案(なし)、手順(人が実行するものがない)
 ```
 
