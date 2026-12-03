@@ -52,4 +52,4 @@ In Japanese, in replies as much as in code, issues, and PRs, use the word Japane
 
 # Showing changes
 
-Every time you change files, show the diff itself, not only a summary of it. In the desktop app, open the diff pane for files in the session's folders; for anything else, paste `git diff` in a `diff` code block. Show it before asking the user to commit or push.
+Every time you change files, show the diff itself, not only a summary of it. In the desktop app, open the diff pane for files in the session's folders; it shows the session's working directory, so move the session into a worktree before relying on it, and it does nothing when the session is open in no window, which its result says. When the pane did not open, and for anything else, paste `git diff` in a `diff` code block in the reply itself: the user does not see tool output, so a diff a command only printed has not been shown. Show it before asking the user to commit or push.
