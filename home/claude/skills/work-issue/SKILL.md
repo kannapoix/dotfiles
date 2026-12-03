@@ -61,7 +61,7 @@ The 要確認ポイント, the points the person has to check before trusting th
 3. Commit as CLAUDE.md sets out, even where 手順 says to keep one commit. A justification that exists for reviewers of this change goes in the commit message and, when opening-a-pr's rule for 選ばなかった案 holds, in that part of the description.
 4. Verify with the `verifier` subagent, from a clean tree. Give it the issue, the base as `origin/<base>`, and the branch, and nothing of what you did or why, the decision log included: it judges the diff cold, so your account would only steer it. On `accepted-with-reservations`, go on without changing the tree; the reservations reach the person through the verdict in the verification record. On `rejected`, fix what `must_fix` names that the issue covers, commit as in 3, and verify again; after a second rejection, stop and put both verdicts in the report. A `must_fix` that needs a decision the issue does not cover stays unchanged and goes into the report as a ruling. A verifier that cannot be launched is named, with the error, in the verification record.
 5. Run `git push` only when the current user message explicitly asks to push. 制約 naming a branch is not that ask, and neither is a request to add a comment, to commit, or to edit the PR description. Otherwise the commit stays local: report its short SHA and the push command (`git push origin HEAD`, or `git push-f` when the branch was rewritten), and wait for the person. The draft PR waits with that push.
-6. On the turn the person asked to push, once that push has landed, create the draft PR (the hook forces `--draft`) with the description the opening-a-pr skill sets out; what you verified goes in its 動作確認 as a checklist. If the person already opened the PR, update its description as that skill sets out instead. Do not push in order to reach this step.
+6. On the turn the person asked to push, once that push has landed, create the draft PR (the hook forces `--draft`) with the description the opening-a-pr skill sets out; what is left for a person to verify goes in its 動作確認, and what you verified stays in the verification record. If the person already opened the PR, update its description as that skill sets out instead. Do not push in order to reach this step.
 7. Present the report below in the session, with the HTML page beside it. Never as an issue or PR comment.
 8. Stop. `gh pr ready`, merge, apply, and release belong to the person. From here `/close-out <PR>` follows the change to its closed issue, ticking the completion conditions and closing the issue on the person's yes. Review comments on the PR are `/address-review`'s job.
 
@@ -88,7 +88,7 @@ When the person asks about the change after the report, answer with file:line, t
 
 ## Verification record
 
-The description's 動作確認 tells reviewers what was verified; the record tells the person who ran you how you checked and what you could not. It is part of the session report above, never a PR or issue comment: it is an exchange between the person and you, and other reviewers do not need it.
+The description's 動作確認 lists only what a person still has to verify; the record tells the person who ran you what you verified, how, and what you could not. It is part of the session report above, never a PR or issue comment: it is an exchange between the person and you, and other reviewers do not need it.
 
 ````markdown
 ## 確認したこと

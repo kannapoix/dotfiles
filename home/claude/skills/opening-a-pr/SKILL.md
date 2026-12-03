@@ -1,12 +1,12 @@
 ---
 name: opening-a-pr
-description: Write or update a pull request's description as a short briefing a reviewer reads before the code - why it exists, what it rests on, the files it changes, the steps a person runs, and what was verified - with optional parts chosen by rule. Use when opening a PR, from work-issue or by hand, and when asked to write or change a PR description ("PR の説明を書いて", "description を直して", "流れの図を足して", "全体像を消して").
+description: Write or update a pull request's description as a short briefing a reviewer reads before the code - why it exists, what it rests on, the files it changes, the steps a person runs, and what a person still has to verify - with optional parts chosen by rule. Use when opening a PR, from work-issue or by hand, and when asked to write or change a PR description ("PR の説明を書いて", "description を直して", "流れの図を足して", "全体像を消して").
 argument-hint: "[PR number or URL, when the PR already exists]"
 ---
 
 > Inspired by the opening-a-pr playbook in [cursor/plugins](https://github.com/cursor/plugins/blob/e1cc03121a0e71129a4fb730d7c5528a0a3e43c8/pstack/skills/poteto-mode/playbooks/opening-a-pr.md) (pstack): a description as a short briefing, with empty sections dropped. The text here is written anew.
 
-A reviewer reads the description once, before the code, to learn why the change exists, what it rests on, where to start reading, and what was checked. Everything else is in the code, the commit messages, and the issue. Only the lead lines, 背景, and 動作確認 are always there; every other section goes in only when its rule holds, so a small PR of one kind, such as a lockfile bump, gets those three and nothing more. Write it in the language of the issue; in Japanese, following the japanese-writing skill.
+A reviewer reads the description once, before the code, to learn why the change exists, what it rests on, where to start reading, and what is left for a person to check. Everything else is in the code, the commit messages, and the issue. Only the lead lines and 背景 are always there; every other section goes in only when its rule holds, so a small PR of one kind, such as a lockfile bump, gets those two and nothing more. Write it in the language of the issue; in Japanese, following the japanese-writing skill.
 
 ## Template
 
@@ -28,17 +28,17 @@ A reviewer reads the description once, before the code, to learn why the change 
 <only when a person runs something: the merge order, an apply, a check before merge>
 
 ## 動作確認
-- [x] <what you verified>: <result, and its evidence: a CI run, a log, a link>
+<only when a person has something to verify>
 - [ ] <what a person still has to verify>
 
 <details><summary>手順</summary>
 
-<only for the [ ] items: what the person runs or looks at, and what to expect>
+<what the person runs or looks at, and what to expect>
 
 </details>
 ````
 
-動作確認 is always the last section: `[x]` for what you verified, with its result and evidence on the line and no commands of yours, `[ ]` for what is left to a person, with the steps folded under it only when the person has something to run. Drop a heading with nothing under it.
+動作確認 is the last section and lists only what is left to a person, with the steps folded under it only when the person has something to run. What you verified yourself is not listed: reviewers read the checks on the PR, and your own checks go in the session report, so the description keeps to what a person has to do. Drop a heading with nothing under it.
 
 ## Optional parts
 
