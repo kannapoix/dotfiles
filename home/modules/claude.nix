@@ -262,6 +262,23 @@
             }
             {
               type = "command";
+              # A force push typed by hand needs a lease SHA, and a typed SHA
+              # can be wrong or made up; git push-f (git.nix) reads it from the
+              # remote. Each git push in the command is checked on its own;
+              # git push-f itself does not match.
+              command = ''
+                cmd=$(${pkgs.jq}/bin/jq -r '.tool_input.command // ""')
+                runs=$(printf '%s' "$cmd" | ${pkgs.gnugrep}/bin/grep -Eo \
+                  '(^|[^[:alnum:]_-])git( +-[cC] +[^ ]+| +--?[[:alnum:]-]+(=[^ ]+)?)* +push([[:space:]][^;&|]*)?')
+                if [ -n "$runs" ] && printf '%s\n' "$runs" \
+                     | ${pkgs.gnugrep}/bin/grep -Eq ' push( .*)? (-[[:alnum:]]*f[[:alnum:]]*|--force|--force-with-lease(=[^ ]*)?|--force-if-includes|\+[^ ]+)( |$)'; then
+                  echo 'Do not force-push with git push: use git push-f, which reads the lease from the remote and pushes the current branch. Hand the user git push-f as well.' >&2
+                  exit 2
+                fi
+              '';
+            }
+            {
+              type = "command";
               # In `cd dir; rest` or a cd on a line of its own, a cd that fails
               # (a scratchpad subdirectory cleared on restart, say) leaves rest
               # running in the old directory, where it writes into the

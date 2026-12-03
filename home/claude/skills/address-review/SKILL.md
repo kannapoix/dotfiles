@@ -54,7 +54,7 @@ Commit by kind: `git commit --fixup=<sha>`; for amend!, `git commit -m "amend! <
 - A fix that changes a decision the PR description states also changes that sentence, with `gh-body-edit pr <N> --replace old.md new.md`, and nothing else in the description.
 - Either way, draft the reply in the author's voice and in the language the author uses on that PR: the part of the comment that is right comes first, then what was done or why not, in as few sentences as the point allows. A reply in Japanese follows the japanese-writing skill. Under review, name the fix's short SHA so the reviewer can open just that change (after a fold, the fixup's new SHA). Mark anything you added that the author did not say.
 
-Post a reply only when told to, with `gh api` against the thread's comment id; resolve a thread only when told to. Never push. Name the command the user would run: `git push` under review, `git push --force-with-lease` for a draft or after a fold.
+Post a reply only when told to, with `gh api` against the thread's comment id; resolve a thread only when told to. Never push. Name the command the user would run: `git push` under review, `git push-f` for a draft or after a fold.
 
 When every thread is settled, draft one PR comment that lists what changed since the review, so a reviewer can re-read just that: in the language of the PR, one line per commit in branch order, with who raised the point when it was not the reviewer, and any verification output, such as a plan, in the same comment under `<details>`. Post it only when told to, with `gh pr comment <PR> --body-file`.
 
@@ -68,7 +68,7 @@ When every thread is settled, draft one PR comment that lists what changed since
 </details>
 ```
 
-Once the PR is approved, say the fixups are ready to squash and name the author's commands: `git squash-fixups <base>`, `git push --force-with-lease`. Once that push is in, each branch stacked on the PR follows with `git rb`, which leaves out the PR's old commits.
+Once the PR is approved, say the fixups are ready to squash and name the author's commands: `git squash-fixups <base>`, `git push-f`. Once that push is in, each branch stacked on the PR follows with `git rb`, which leaves out the PR's old commits.
 
 ## Ledger
 

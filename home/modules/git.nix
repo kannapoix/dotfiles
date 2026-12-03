@@ -74,6 +74,25 @@
       exit 1
     fi
   '';
+
+  # Force-push the current branch with a lease on the SHA the remote holds
+  # now, read here rather than typed: a hand-written lease is easy to get
+  # wrong, and a bare --force-with-lease leans on remote-tracking state.
+  # A PreToolUse hook in claude.nix sends Claude's force pushes here.
+  gitPushF = pkgs.writeShellScript "git-push-f" ''
+    branch=$(git symbolic-ref --short -q HEAD) || { echo "detached HEAD; switch to the branch to push" >&2; exit 1; }
+    remote=origin
+    line=$(git ls-remote "$remote" "refs/heads/$branch") || exit 1
+    old=''${line%%[[:space:]]*}
+    if [ -z "$old" ]; then
+      echo "$branch is not on $remote; push it with: git push -u $remote $branch" >&2
+      exit 1
+    fi
+    new=$(git rev-parse HEAD)
+    if [ "$old" = "$new" ]; then echo "$remote/$branch is already at ''${new:0:8}"; exit 0; fi
+    git push --force-with-lease="refs/heads/$branch:$old" "$@" "$remote" "HEAD:refs/heads/$branch" || exit 1
+    echo "$branch: ''${old:0:8} -> ''${new:0:8}"
+  '';
 in {
   programs.git = {
     enable = true;
@@ -104,7 +123,7 @@ in {
       };
 
       alias = {
-        push-f = "push --force-with-lease";
+        push-f = "!${gitPushF}";
         list-alias = "!git config --list | perl -F\\\\. -ane 'printf \"%-20s%s\", split \"=\", join(\".\", @F[1..@F-1]), 2 if $F[0] eq \"alias\"'";
         st = "status";
         sw = "!f () { git branch | sed 's/*//g' | sed 's/ //g' | fzf; }; branch=`f`; git switch $branch";
