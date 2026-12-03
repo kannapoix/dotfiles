@@ -47,7 +47,7 @@ Each goes after 背景, and only when its rule holds:
 - **全体像**: the issue is split into several PRs, or this PR is stacked. A mermaid diagram of the PRs with this one highlighted, and a one-line legend for the colors.
 - **流れの図**: the change spans several components along one call flow. A sequence diagram with this PR's part in a box.
 - **設計の変更**: the change departs from the issue, a design doc, or the spec. Before, after, and why. Design is settled before the code, so this part is the exception.
-- **選ばなかった案**: a reviewer would plausibly ask about another approach.
+- **選ばなかった案**: an approach that looks like the first choice, such as the one the official documentation recommends or the usual way, was not taken. Not for every alternative a reviewer might think of, and not when a code comment already gives the reason.
 
 The description stays within 40 lines, counting non-empty lines outside diagrams, code blocks, and tables, optional parts included.
 
