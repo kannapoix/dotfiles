@@ -1,10 +1,10 @@
 ---
-name: hey
-description: Entry point for a working session - loads the index of principles Claude cites while it works and routes the request to the skill that fits. Typed by the user as /hey, alone or with a request ("/hey この issue やって").
+name: kommand
+description: Entry point for a working session - loads the index of principles Claude cites while it works and routes the request to the skill that fits. Typed by the user as /kommand, alone or with a request ("/kommand この issue やって").
 disable-model-invocation: true
 ---
 
-# hey
+# kommand
 
 > The pstack principles and their index lines come from [cursor/plugins](https://github.com/cursor/plugins/tree/aaeb0ea3a0584995aa8f55ce44c6c5259414b896/pstack) (pstack, MIT, Lauren Tan), unchanged. The copy Claude reads is pinned in `flake.nix`.
 
@@ -85,10 +85,24 @@ When the request is one of these, load that skill with the Skill tool and follow
 - Japanese text someone else reads → **japanese-writing**. A Notion page → **notion-writing**.
 - Friction in how Claude works that should become a skill, setting, or rule → tell the user to type `/retro`; the Skill tool cannot load it.
 
-A request that fits none of these is worked on directly.
+A request one of these skills fits goes to that skill even when a playbook also fits: an issue to implement to work-issue, review comments on a PR to address-review, an issue or a plan to write-issue. A request that fits none of them goes to the playbook below that fits, and one that fits no playbook either is worked on directly.
+
+## Playbooks
+
+> The playbooks also come from pstack, unchanged, at the same pinned commit.
+
+Each playbook is `~/.claude/pstack/skills/poteto-mode/playbooks/<title>.md`, with the title in kebab case. Read it in full and follow its steps, except where an override below says otherwise. Before the first playbook of a session, read `~/.claude/pstack/docs/harness/claude-code.md` once and map every Cursor name in the playbook with it, including its rule for a step Claude Code cannot do (a `Skipped in Claude Code:` line, then the next step). A path in a playbook is relative to the playbook's folder.
+
+Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensics, Feature, Refactoring, Prototype, Visual parity, Authoring a skill, Eval, Babysit, Shipping, Session pickup, Pause safely, Worktree cleanup, Opening a PR.
+
+### Overrides
+
+- **Babysit**: use `check` mode only. CI failures, conflicts, and bot comments are left to the desktop app's Auto-fix or `/steward`, and human review comments to the user through address-review; report them, do not act on them. When `scripts/watch-pr/watch-pr --status-only` does not run (it needs a `bun install` in the pstack folder, which is a read-only nix store path), build the same report from `gh pr view` and `gh pr checks`.
 
 ## Do not
 
 - Do not cite a principle whose body you have not read in this session.
 - Do not follow a pstack instruction that conflicts with CLAUDE.md, such as opening a PR ready for review or proceeding without asking where CLAUDE.md says to ask.
 - Do not load poteto-mode or other pstack skills as a whole; this file takes their place.
+- Do not route to the Autonomous run, Autopilot-full, Autopilot-stack, or Multi-phase plan playbooks; write-issue takes the place of Multi-phase plan.
+- Do not run Babysit's `drive` or `threads-only` mode, watch CI in a loop, or reply to a review thread.

@@ -16,8 +16,8 @@
     else [];
   # builtins.split puts each match's capture groups in a list between the
   # unmatched strings.
-  heyIndexed = lib.sort lib.lessThan (lib.unique (lib.flatten (
-    builtins.filter builtins.isList (builtins.split "`(principle-[a-z0-9-]+)`" (builtins.readFile ../claude/skills/hey/SKILL.md))
+  kommandIndexed = lib.sort lib.lessThan (lib.unique (lib.flatten (
+    builtins.filter builtins.isList (builtins.split "`(principle-[a-z0-9-]+)`" (builtins.readFile ../claude/skills/kommand/SKILL.md))
   )));
 
   # Guarded edits of issue, PR, and comment bodies; the skills call it instead
@@ -388,7 +388,7 @@
         "Bash(git status:*)"
         # The entry skill, which verifier reads first, and the principle
         # bodies it sends Claude to read.
-        "Read(~/.claude/skills/hey/**)"
+        "Read(~/.claude/skills/kommand/**)"
         "Read(~/.claude/pstack/**)"
         "Read(~/.claude/principles/**)"
       ];
@@ -421,15 +421,15 @@ in {
       }
       // lib.listToAttrs (map (name: lib.nameValuePair ".claude/principles/${name}" {source = ownPrinciplesDir + "/${name}";}) ownPrinciples);
 
-    # The hey skill's indexes are written by hand, so a pstack bump that adds,
+    # The kommand skill's indexes are written by hand, so a pstack bump that adds,
     # drops, or renames a principle, or an own principle missing from the
     # index, fails the build instead of leaving an entry that points nowhere.
     assertions = [
       {
-        assertion = heyIndexed == lib.sort lib.lessThan (pstackPrinciples ++ ownPrinciples);
+        assertion = kommandIndexed == lib.sort lib.lessThan (pstackPrinciples ++ ownPrinciples);
         message = ''
-          The principle names in backticks in home/claude/skills/hey/SKILL.md must match the installed principles.
-            indexed:   ${toString heyIndexed}
+          The principle names in backticks in home/claude/skills/kommand/SKILL.md must match the installed principles.
+            indexed:   ${toString kommandIndexed}
             installed: ${toString (lib.sort lib.lessThan (pstackPrinciples ++ ownPrinciples))}
         '';
       }
