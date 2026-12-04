@@ -74,6 +74,9 @@ Each body is `~/.claude/principles/<name>/SKILL.md`, with `<name>` the one in ba
 Routing below picks a skill for the kind of request; these are the moments that come up in the middle of work and what to do then. A moment tied to a principle stays in the principle indexes above. A bold name with no other path is the pstack skill at `~/.claude/pstack/skills/<name>/SKILL.md`: read it in full and follow it, mapping its Cursor names, models included, with `~/.claude/pstack/docs/harness/claude-code.md`.
 
 - First reply → restate the goal and the smallest change that meets it, then proceed. Open each subagent brief, PR description's Why, and final report with the goal.
+- A subagent that writes code or prose → `subagent_type: "kommand-agent"`, with a brief limited to the goal and the work.
+- Writing work started in another session, such as the desktop app's `start_session`, where the agent type cannot be chosen → make the brief's first line `Read ~/.claude/skills/kommand/SKILL.md before anything else; skip its Routing.`
+- Read-only work, such as searching or reading ahead → any agent type, without that read.
 - A fork you could settle by running something → prototype it per the **Prototype** playbook instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Japanese text someone else reads → the **japanese-writing** skill. Writing a PR description → the **opening-a-pr** skill. A Notion page → the **notion-writing** skill. English docs and commit messages → **technical-writing**. Other English prose → **unslop**.

@@ -386,7 +386,7 @@
         "Bash(git rev-parse:*)"
         "Bash(git merge-base:*)"
         "Bash(git status:*)"
-        # The entry skill, which verifier reads first, and the principle
+        # The entry skill, which verifier and kommand-agent read first, and the principle
         # bodies it sends Claude to read.
         "Read(~/.claude/skills/kommand/**)"
         "Read(~/.claude/pstack/**)"
