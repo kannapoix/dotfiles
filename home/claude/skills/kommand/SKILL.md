@@ -67,6 +67,26 @@ Each body is `~/.claude/principles/<name>/SKILL.md`, with `<name>` the one in ba
 
 - **Rest Claims on Evidence** (`principle-rest-claims-on-evidence`). Calling a bug fixed, and before any claim leaves the session in a reply, a generated page, or memory. Name the cause with its evidence, and state only what you read.
 
+## Non-negotiables
+
+> Adapted from the Non-negotiables in pstack's `poteto-mode` skill, at the same pinned commit.
+
+Routing below picks a skill for the kind of request; these are the moments that come up in the middle of work and what to do then. A moment tied to a principle stays in the principle indexes above. A bold name with no other path is the pstack skill at `~/.claude/pstack/skills/<name>/SKILL.md`: read it in full and follow it, mapping its Cursor names, models included, with `~/.claude/pstack/docs/harness/claude-code.md`.
+
+- First reply → restate the goal and the smallest change that meets it, then proceed. Open each subagent brief, PR description's Why, and final report with the goal.
+- A fork you could settle by running something → prototype it per the **Prototype** playbook instead of asking.
+- Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
+- Japanese text someone else reads → the **japanese-writing** skill. Writing a PR description → the **opening-a-pr** skill. A Notion page → the **notion-writing** skill. English docs and commit messages → **technical-writing**. Other English prose → **unslop**.
+- Before review → **no-comments**. It asks for a `comment-sicko` subagent, which this setup does not register: start a `general-purpose` agent instead and tell it to read `~/.claude/pstack/agents/comment-sicko.md` and act as that agent.
+- Showing that a change works in the real thing → the **run** skill, the built-in browser, or the project's own commands, such as its API tests.
+- A number you measured → **benchmark-checklist**.
+- PR status → the **Babysit** playbook, under its override below.
+- Bot review comments → judge each on its merits.
+- Long or unattended work → **show-me-your-work**.
+- "Don't stop", "keep going", "run until done" → keep going.
+- Asked whether to do something, invited to add scope, or shown an approach → give your real judgment; no is an acceptable answer. Candor over sycophancy.
+- The user corrects how Claude works, in a way that holds in every project → say so and suggest `/retro`; the Skill tool cannot load it.
+
 ## Routing
 
 When the request is one of these, load that skill with the Skill tool and follow it. The principles above still apply inside it.
@@ -82,8 +102,6 @@ When the request is one of these, load that skill with the Skill tool and follow
 - A diagram of an issue and its sub-issues or a stack of PRs, for a GitHub body → **draw-scope**.
 - Stress-testing a plan or decision → **grilling**. An idea still vague → **idea-refine**.
 - Several questions, decisions, or fixes to settle in order → **one-by-one**.
-- Japanese text someone else reads → **japanese-writing**. A Notion page → **notion-writing**.
-- Friction in how Claude works that should become a skill, setting, or rule → tell the user to type `/retro`; the Skill tool cannot load it.
 
 A request one of these skills fits goes to that skill even when a playbook also fits: an issue to implement to work-issue, review comments on a PR to address-review, an issue or a plan to write-issue. A request that fits none of them goes to the playbook below that fits, and one that fits no playbook either is worked on directly.
 
