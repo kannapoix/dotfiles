@@ -262,17 +262,15 @@
             }
             {
               type = "command";
-              # A force push typed by hand needs a lease SHA, and a typed SHA
-              # can be wrong or made up; git push-f (git.nix) reads it from the
-              # remote. Each git push in the command is checked on its own;
-              # git push-f itself does not match.
+              # Each git push in the command is checked on its own; the git
+              # push-f alias (git.nix) itself does not match.
               command = ''
                 cmd=$(${pkgs.jq}/bin/jq -r '.tool_input.command // ""')
                 runs=$(printf '%s' "$cmd" | ${pkgs.gnugrep}/bin/grep -Eo \
                   '(^|[^[:alnum:]_-])git( +-[cC] +[^ ]+| +--?[[:alnum:]-]+(=[^ ]+)?)* +push([[:space:]][^;&|]*)?')
                 if [ -n "$runs" ] && printf '%s\n' "$runs" \
                      | ${pkgs.gnugrep}/bin/grep -Eq ' push( .*)? (-[[:alnum:]]*f[[:alnum:]]*|--force|--force-with-lease(=[^ ]*)?|--force-if-includes|\+[^ ]+)( |$)'; then
-                  echo 'Do not force-push with git push: use git push-f, which reads the lease from the remote and pushes the current branch. Hand the user git push-f as well.' >&2
+                  echo 'Do not force-push with git push: use git push-f, which pushes the current branch with --force-with-lease --force-if-includes. Hand the user git push-f as well.' >&2
                   exit 2
                 fi
               '';

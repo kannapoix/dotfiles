@@ -47,7 +47,7 @@ Commit by kind: `git commit --fixup=<sha>`; for amend!, `git commit -m "amend! <
 
 - **accept / modify, under review**: implement, `git add` the files by name, commit by kind, and stop there: no rebase or squash beyond a fold. `git fetch origin <head>` and check `git merge-base --is-ancestor origin/<head> HEAD`; if the remote moved, show the user before anything else.
 - **accept / modify, draft**: note the tip and the branches stacked on it (`git branch --contains HEAD`, minus the current branch), implement, `git add` the files by name, and commit. Then, in this order:
-  1. `git squash-fixups`. It fetches and takes the base freshly, as the merge base with `origin/<default>`, and prints it; never reuse a base from earlier in the session, since another session may have rebased the branch since.
+  1. `git squash-fixups`. It fetches and takes the base freshly, as the merge base with `origin/<default>`; never reuse a base from earlier in the session, since another session may have rebased the branch since.
   2. `git diff <old tip> <new tip>` must show the fix and nothing else; `git log --oneline <base>..HEAD` must show the same commits as before. If not, stop and show the user before touching anything else.
   3. Each stacked branch follows with `git rebase --onto <new tip> <old tip> <branch>`, then the same diff check on that branch. Return to the PR branch.
 - **reject**: no commit. The reply carries the evidence.

@@ -1,97 +1,24 @@
 {pkgs, ...}: let
-  # Rebase the current branch onto origin/<target> (the PR's base, else the
-  # default branch). When the base branch was rewritten (squashed or rebased
-  # under a stacked PR), its old commits are still in this branch; the fork
-  # point from origin/<target>'s reflog leaves them out, and an old head given
-  # as the second argument does the same where the reflog lacks it.
+  defaultBranch = "$(git symbolic-ref --short refs/remotes/origin/HEAD | cut -d/ -f2-)";
+
+  # Rebase onto origin/<base> (the PR's base, else the default branch) from
+  # the fork point in its reflog, or from the old head given, which leaves
+  # out the old commits of a base that was squashed or rebased.
   gitRb = pkgs.writeShellScript "git-rb" ''
-    target=''${1:-}
-    old=''${2:-}
-    if [ -z "$target" ]; then target=$(gh pr view --json baseRefName -q .baseRefName 2>/dev/null); fi
-    if [ -z "$target" ]; then target=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | cut -d/ -f2-); fi
-    if [ -z "$target" ]; then
-      echo "usage: git rb [branch [old-head]] (could not detect PR base or default branch)" >&2
-      exit 1
-    fi
-    current=$(git branch --show-current)
-    if [ -z "$current" ]; then echo "detached HEAD; switch to the branch to rebase" >&2; exit 1; fi
-    if [ "$current" = "$target" ]; then echo "already on $target; nothing to rebase onto" >&2; exit 1; fi
+    target=''${1:-$(gh pr view --json baseRefName -q .baseRefName 2>/dev/null || echo ${defaultBranch})}
     git fetch origin "$target" || exit 1
-    upstream="origin/$target"
-    if git merge-base --is-ancestor "$upstream" HEAD; then echo "already up to date with $upstream"; exit 0; fi
-    if [ -n "$old" ]; then
-      fork=$(git rev-parse --verify --quiet "$old^{commit}") || { echo "unknown commit: $old" >&2; exit 1; }
-      git merge-base --is-ancestor "$fork" HEAD || { echo "$old is not in $current" >&2; exit 1; }
-      how="the old head given"
-    elif fork=$(git merge-base --fork-point "$upstream" HEAD); then
-      how="fork point from the reflog of $upstream"
-    else
-      fork=$(git merge-base "$upstream" HEAD)
-      how="merge base; the reflog of $upstream has no fork point, so if $target was rewritten, run: git rb $target <its old head>"
-    fi
-    echo "rebasing $current onto $upstream from $(git rev-parse --short "$fork") ($how)" >&2
-    dropped=$(git log --oneline "$upstream..$fork")
-    if [ -n "$dropped" ]; then
-      echo "leaving out the old commits of $target:" >&2
-      printf '%s\n' "$dropped" | sed 's/^/  /' >&2
-    fi
-    echo "carrying:" >&2
-    git log --oneline "$fork..HEAD" | sed 's/^/  /' >&2
-    if [ -n "$old" ]; then
-      git rebase --onto "$upstream" "$fork"
-    else
-      git rebase --fork-point "$upstream"
-    fi
+    if [ -n "''${2:-}" ]; then git rebase --onto "origin/$target" "$2"; else git rebase --fork-point "origin/$target"; fi
   '';
 
-  # Fold fixup!, squash!, and amend! commits into their targets without moving
-  # the base: the base is the merge base with origin/<target> (the default
-  # branch, else the argument), which for a stack is its bottom, and
-  # --update-refs carries the branches inside the stack along. Catching up
-  # with a newer base is git rb's job.
+  # Fold fixup!, squash!, and amend! commits in without moving the base, and
+  # stop if the tree changed, since that is the diff the reviewers approved.
   gitSquashFixups = pkgs.writeShellScript "git-squash-fixups" ''
-    target=''${1:-$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | cut -d/ -f2-)}
-    if [ -z "$target" ]; then
-      echo "usage: git squash-fixups [branch] (could not detect the default branch)" >&2
-      exit 1
-    fi
+    target=''${1:-${defaultBranch}}
     git fetch origin "$target" || exit 1
     base=$(git merge-base HEAD "origin/$target") || exit 1
-    short=$(git rev-parse --short "$base")
-    if [ -n "$(git rev-list --merges "$base..HEAD")" ]; then
-      echo "merge commits since $short; not squashing" >&2
-      exit 1
-    fi
-    if ! git log --format=%s "$base..HEAD" | grep -Eq '^(fixup|squash|amend)! '; then
-      echo "no fixup!, squash!, or amend! commits since $short"
-      exit 0
-    fi
-    echo "squashing fixups onto $short (merge-base with origin/$target)" >&2
     tree=$(git rev-parse 'HEAD^{tree}')
     git rebase --autosquash --update-refs "$base" || exit 1
-    if [ "$(git rev-parse 'HEAD^{tree}')" != "$tree" ]; then
-      echo "the tree changed; compare with: git diff ORIG_HEAD HEAD" >&2
-      exit 1
-    fi
-  '';
-
-  # Force-push the current branch with a lease on the SHA the remote holds
-  # now, read here rather than typed: a hand-written lease is easy to get
-  # wrong, and a bare --force-with-lease leans on remote-tracking state.
-  # A PreToolUse hook in claude.nix sends Claude's force pushes here.
-  gitPushF = pkgs.writeShellScript "git-push-f" ''
-    branch=$(git symbolic-ref --short -q HEAD) || { echo "detached HEAD; switch to the branch to push" >&2; exit 1; }
-    remote=origin
-    line=$(git ls-remote "$remote" "refs/heads/$branch") || exit 1
-    old=''${line%%[[:space:]]*}
-    if [ -z "$old" ]; then
-      echo "$branch is not on $remote; push it with: git push -u $remote $branch" >&2
-      exit 1
-    fi
-    new=$(git rev-parse HEAD)
-    if [ "$old" = "$new" ]; then echo "$remote/$branch is already at ''${new:0:8}"; exit 0; fi
-    git push --force-with-lease="refs/heads/$branch:$old" "$@" "$remote" "HEAD:refs/heads/$branch" || exit 1
-    echo "$branch: ''${old:0:8} -> ''${new:0:8}"
+    [ "$(git rev-parse 'HEAD^{tree}')" = "$tree" ] || { echo "the tree changed; compare with: git diff ORIG_HEAD HEAD" >&2; exit 1; }
   '';
 in {
   programs.git = {
@@ -123,7 +50,7 @@ in {
       };
 
       alias = {
-        push-f = "!${gitPushF}";
+        push-f = "push --force-with-lease --force-if-includes origin HEAD";
         list-alias = "!git config --list | perl -F\\\\. -ane 'printf \"%-20s%s\", split \"=\", join(\".\", @F[1..@F-1]), 2 if $F[0] eq \"alias\"'";
         st = "status";
         sw = "!f () { git branch | sed 's/*//g' | sed 's/ //g' | fzf; }; branch=`f`; git switch $branch";
