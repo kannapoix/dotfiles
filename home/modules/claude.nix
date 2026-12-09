@@ -99,82 +99,14 @@
             }
             {
               type = "command";
-              # One pull request per session (global CLAUDE.md). Only the
-              # transcript lines this session wrote count: a fork keeps its
-              # parent's lines under the parent's sessionId, and the session a
-              # PR is handed to may start as a fork. A merged or closed PR has
-              # no writer left to clash with; when gh cannot tell, the PR
-              # counts as open.
+              # One pull request per session (global CLAUDE.md).
               command = ''
-                input=$(cat)
-                n=$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -r \
+                n=$(${pkgs.jq}/bin/jq -r \
                   '[.tool_input.command // "" | scan("(?:^|[^[:alnum:]_-])gh +pr +create(?![[:alnum:]_-])")] | length')
-                case "$n" in
-                  "" | 0) exit 0 ;;
-                  1) ;;
-                  *)
-                    echo "This command opens $n pull requests. One session holds one PR, so that only its own review handling and Auto-fix write to it: open this session's PR alone, and hand each other PR to a session of its own (in the desktop app, start_session, or hand_off_to_session for the task in flight, naming the branch and what the PR is for; elsewhere, tell the user which PRs are left to open)." >&2
-                    exit 2
-                    ;;
-                esac
-                sid=$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -r '.session_id // ""')
-                transcript=$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -r '.transcript_path // ""')
-                [ -n "$sid" ] && [ -r "$transcript" ] || exit 0
-                open=""
-                for url in $(${pkgs.jq}/bin/jq -Rrn --arg s "$sid" '
-                  reduce (inputs | fromjson? | objects | select(.sessionId == $s)
-                          | .message.content? | arrays | .[] | objects) as $c
-                    ({ids: {}, urls: []};
-                     if $c.type == "tool_use" and $c.name == "Bash" and ($c.input.command? // "" | tostring | test("gh +pr +create"))
-                     then .ids[$c.id] = true
-                     elif $c.type == "tool_result" and .ids[$c.tool_use_id // ""]
-                     then .urls += [$c.content | tostring | scan("https://github\\.com/[^/\\s\"]+/[^/\\s\"]+/pull/[0-9]+")]
-                     else . end)
-                  | .urls | unique | .[]' "$transcript"); do
-                  state=$(${pkgs.coreutils}/bin/timeout 15 ${pkgs.gh}/bin/gh pr view "$url" --json state --jq .state 2>/dev/null) || state=""
-                  case "$state" in MERGED|CLOSED) ;; *) open="$open $url" ;; esac
-                done
-                if [ -n "$open" ]; then
-                  echo "This session already opened$open, and it is not merged or closed. One session holds one PR, so that only its own review handling and Auto-fix write to it: hand this PR to a session of its own (in the desktop app, start_session, or hand_off_to_session for the task in flight, naming the branch and what the PR is for; elsewhere, tell the user which PR is left to open). If this PR replaces that one, ask the user to close that one first." >&2
+                if [ "''${n:-0}" -gt 1 ]; then
+                  echo "This command opens $n pull requests. One session holds one PR, so that only its own review handling and Auto-fix write to it: open this session's PR alone, and hand each other PR to a session of its own (in the desktop app, start_session, or hand_off_to_session for the task in flight, naming the branch and what the PR is for; elsewhere, tell the user which PRs are left to open)." >&2
                   exit 2
                 fi
-              '';
-            }
-            {
-              type = "command";
-              # Sessions started side by side can share one worktree, and the
-              # rule above cannot stop two of them holding one branch: the
-              # app's PR bindings are not visible to a hook. So a command that
-              # rewrites or publishes the branch asks first when another
-              # session wrote a transcript line in this worktree in the last
-              # 10 minutes. Sessions that start in one folder keep their
-              # transcripts in one directory; a line's own timestamp decides,
-              # since the app touches idle transcripts' mtimes in bulk.
-              command = ''
-                input=$(cat)
-                cmd=$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -r '.tool_input.command // ""')
-                printf '%s' "$cmd" | ${pkgs.gnugrep}/bin/grep -Eq \
-                  -e '(^|[^[:alnum:]_-])git( +-[cC] +[^ ]+| +--?[[:alnum:]-]+(=[^ ]+)?)* +(push|rebase|rb|squash-fixups)([^[:alnum:]_-]|$)' \
-                  -e '(^|[^[:alnum:]_-])git( +-[cC] +[^ ]+| +--?[[:alnum:]-]+(=[^ ]+)?)* +commit([^;&|]* )?--amend' \
-                  || exit 0
-                sid=$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -r '.session_id // ""')
-                cwd=$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -r '.cwd // ""')
-                transcript=$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -r '.transcript_path // ""')
-                [ -n "$sid" ] && [ -n "$cwd" ] && [ -r "$transcript" ] || exit 0
-                root=$(${pkgs.git}/bin/git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || root=$cwd
-                now=$(${pkgs.coreutils}/bin/date -u +%s)
-                others=""
-                for f in $(${pkgs.findutils}/bin/find "$(${pkgs.coreutils}/bin/dirname "$transcript")" -maxdepth 1 -name '*.jsonl' -mmin -10 ! -name "$sid.jsonl"); do
-                  other=$(${pkgs.coreutils}/bin/tail -n 50 "$f" | ${pkgs.jq}/bin/jq -Rrn --arg root "$root" --argjson now "$now" '
-                    [inputs | fromjson? | objects | select(.timestamp and .cwd and .sessionId)] | last // empty
-                    | select((.cwd == $root or (.cwd | startswith($root + "/")))
-                             and ($now - (.timestamp | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601)) < 600)
-                    | .sessionId')
-                  [ -n "$other" ] && others="$others $other"
-                done
-                [ -n "$others" ] || exit 0
-                ${pkgs.jq}/bin/jq -nc --arg r "Another session wrote in this worktree in the last 10 minutes ($others ). Two sessions rewriting one branch in one folder overwrite each other's work: approve only if this session is the one that owns this branch and its PR." \
-                  '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: $r}}'
               '';
             }
             {
@@ -237,24 +169,6 @@
                      -e '(^|[[:space:]=])/nix/store/[^/[:space:]]*[*?]' \
                      -e '(^|[;&|(]|[[:space:]])(find|fd|ls|du|tree|rg|grep)[[:space:]]([^;&|]*[[:space:]])?/nix/store/?([[:space:];&|)]|$)'; then
                   echo 'Do not glob or search across /nix/store; it does not return in time. Ask nix for the path instead: nix eval --raw nixpkgs#<pkg>.outPath, nix build --no-link --print-out-paths <installable>, or nix path-info <installable>. A concrete /nix/store/<hash>-<name>/... path is fine.' >&2
-                  exit 2
-                fi
-              '';
-            }
-            {
-              type = "command";
-              # git replay updates refs itself unless --ref-action=print is
-              # given (the default is update as of git 2.54), including
-              # branches another worktree has checked out. Each git replay in
-              # the command is checked on its own.
-              command = ''
-                cmd=$(${pkgs.jq}/bin/jq -r '.tool_input.command // ""')
-                runs=$(printf '%s' "$cmd" | ${pkgs.gnugrep}/bin/grep -Eo \
-                  '(^|[^[:alnum:]_-])git( +-[cC] +[^ ]+| +--?[[:alnum:]-]+(=[^ ]+)?)* +replay([[:space:]][^;&|]*)?')
-                if [ -n "$runs" ] && printf '%s\n' "$runs" \
-                     | ${pkgs.gnugrep}/bin/grep -Ev -e '--ref-action(=| +)print' -e ' (-h|--help)( |$)' \
-                     | ${pkgs.gnugrep}/bin/grep -q .; then
-                  echo 'Run git replay only with --ref-action=print: without it, git replay moves the refs itself. Read the printed update-ref lines, and move a branch with a command the user can follow, such as git rebase.' >&2
                   exit 2
                 fi
               '';
@@ -345,18 +259,10 @@
       # edit this repo again.
       blockWritesOutsideWorkingDirectories = true;
       deny = [
-        "Bash(gh pr ready:*)"
-        "Bash(gh pr merge:*)"
         # SSO access tokens and the role credentials made from them. Bash reads
         # of the same paths go through the PreToolUse hook instead.
         "Read(~/.aws/sso/cache/**)"
         "Read(~/.aws/cli/cache/**)"
-      ];
-      ask = [
-        "Bash(git push:*)"
-        "Bash(home-manager switch:*)"
-        "Bash(darwin-rebuild switch:*)"
-        "Bash(sudo darwin-rebuild switch:*)"
       ];
       allow = [
         "Bash(gh pr view:*)"
