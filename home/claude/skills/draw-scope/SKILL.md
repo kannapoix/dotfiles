@@ -96,11 +96,11 @@ gh api --method POST \
   --jq .url
 ```
 
-The markdown is one image whose alt text is the view title. End the new-text file with a blank line. On a first insert, the anchor is the opening line:
+The markdown is one image whose alt text is the view title. End the new-text file with a blank line. On a first insert, `old.md` holds the opening line and `new.md` that line followed by the image:
 
 ```bash
 gh-body-edit -R OWNER/REPO issue 123 \
-  --append-after anchor.md image.md
+  --replace old.md new.md
 ```
 
 On a re-run, `--replace` that first image line. If the first image is not one of these diagrams, stop and ask. If the command prints `ABORT`, stop and show the reason. Do not write the whole body with `gh issue edit` or `gh pr edit`.

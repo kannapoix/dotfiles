@@ -91,7 +91,7 @@ Show only what the user decides, as rendered markdown. Bundle the questions that
 
 ## Writing to GitHub
 
-Create nothing before the stage's approval. The user edits issues on the web at the same time, so a body changes only through `gh-body-edit issue <N> --replace old.md new.md` (or `--append-after anchor.md new.md`, or `--delete old.md`), which touches only that part. Keep the title unless asked.
+Create nothing before the stage's approval. The user edits issues on the web at the same time, so a body changes only through `gh-body-edit issue <N> --replace old.md new.md`, which touches only that part; to add or remove lines, both files hold the line next to them. Keep the title unless asked.
 
 ## Update
 
