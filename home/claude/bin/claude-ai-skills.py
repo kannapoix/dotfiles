@@ -1,27 +1,16 @@
-"""Package Claude Code skills for claude.ai and report which need uploading.
+"""Package Claude Code skills for claude.ai.
 
     claude-ai-skills pack SKILLS_DIR OUT_DIR NAME...
-    claude-ai-skills status [BUNDLE_DIR]
-    claude-ai-skills check [BUNDLE_DIR]
 
 pack writes OUT_DIR/NAME/, the skill as claude.ai gets it, and
 OUT_DIR/NAME.skill, that folder zipped, which the Claude desktop app
 opens as an import. Frontmatter keys claude.ai rejects, such as
 argument-hint, are dropped; the rest of SKILL.md is kept as written.
-A skill claude.ai would refuse fails the run instead.
-
-claude.ai has no upload API, so the upload stays a manual step. What
-claude.ai holds is read back from two local copies of it: the desktop
-app's, refreshed as soon as a skill is imported there, and Claude Code's
-one-way sync into ~/.claude/skills/synced, which can lag by hours.
-status prints each skill as current when either copy matches, outdated,
-or missing, and exits 1 when any is not current. check does the same,
-then offers to open the ones that are not current in Claude.
+A skill claude.ai would refuse fails the run instead. claude.ai has no
+upload API, so the upload stays a manual step.
 """
 
-import json
 import re
-import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -34,12 +23,6 @@ ALLOWED_KEYS = {
     "compatibility",
 }
 NAME = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
-DEFAULT_BUNDLES = Path.home() / ".local/share/claude-ai-skills"
-SYNCED = Path.home() / ".claude/skills/synced"
-DESKTOP = (
-    Path.home() / "Library/Application Support/Claude"
-    / "local-agent-mode-sessions/skills-plugin"
-)
 
 
 def split(text):
@@ -115,125 +98,10 @@ def pack(skills_dir, out_dir, names):
                 archive.writestr(info, data)
 
 
-def newest(manifests):
-    # One bucket per organization the account has synced from; the one
-    # refreshed last is the organization in use.
-    buckets = []
-    for manifest in manifests:
-        try:
-            updated = json.loads(manifest.read_text())["lastUpdated"]
-        except (OSError, ValueError, KeyError):
-            continue
-        buckets.append((updated, manifest.parent))
-    return max(buckets)[1] if buckets else None
-
-
-def synced_roots():
-    # The CLI keeps each skill next to its bucket's manifest; the desktop
-    # app nests buckets as org/account and keeps skills under skills/.
-    roots = []
-    cli = newest(SYNCED.glob("*/manifest.json"))
-    if cli:
-        roots.append(cli)
-    desktop = newest(DESKTOP.glob("*/*/manifest.json"))
-    if desktop:
-        roots.append(desktop / "skills")
-    return roots
-
-
-def snapshot(folder):
-    # claude.ai may rewrite the frontmatter (quoting, added keys), so it is
-    # compared as data and only on the keys the bundle sets.
-    if not (folder / "SKILL.md").is_file():
-        return None
-    files = read_files(folder)
-    frontmatter, body = split(files.pop("SKILL.md").decode())
-    meta = yaml.safe_load(frontmatter or "") or {}
-    return meta, body.strip(), files
-
-
-def matches(ours, theirs):
-    return (
-        {key: theirs[0].get(key) for key in ours[0]} == ours[0]
-        and theirs[1:] == ours[1:]
-    )
-
-
-def statuses(bundles):
-    roots = synced_roots()
-    if not roots:
-        print("no local copy of claude.ai's skills", file=sys.stderr)
-    result = {}
-    for skill in sorted(bundles.glob("*.skill")):
-        name = skill.stem
-        ours = snapshot(bundles / name)
-        copies = [snapshot(root / name) for root in roots]
-        copies = [copy for copy in copies if copy is not None]
-        if not copies:
-            result[name] = "missing"
-        elif any(matches(ours, copy) for copy in copies):
-            result[name] = "current"
-        else:
-            result[name] = "outdated"
-    return result
-
-
-def dialog(message, buttons):
-    script = [
-        "on run argv",
-        "display dialog (item 1 of argv) with title \"claude.ai skills\""
-        f" buttons {{{', '.join(json.dumps(b) for b in buttons)}}}"
-        f" default button {json.dumps(buttons[-1])}",
-        "end run",
-    ]
-    args = [arg for line in script for arg in ("-e", line)]
-    proc = subprocess.run(
-        ["osascript", *args, message], capture_output=True, text=True,
-    )
-    return proc.stdout.strip().removeprefix("button returned:")
-
-
-def check(bundles, result):
-    stale = [name for name, state in result.items() if state != "current"]
-    if not stale:
-        return
-    lines = [f"{name} ({result[name]})" for name in stale]
-    message = (
-        "These skills differ from what claude.ai has:\n\n"
-        + "\n".join(lines)
-        + "\n\nThey open in Claude one at a time, each starting its upload."
-    )
-    choice = dialog(message, ["Later", "Show in Finder", "Open in Claude"])
-    files = [str(bundles / f"{name}.skill") for name in stale]
-    if choice == "Show in Finder":
-        subprocess.run(["open", "-R", *files])
-    if choice != "Open in Claude":
-        return
-    # Claude imports only the last of several files opened together, so each
-    # one waits until the user is done with the one before.
-    for i, name in enumerate(stale):
-        if i and dialog(
-            f"Finish importing {stale[i - 1]} in Claude, then open"
-            f" {name} ({i + 1} of {len(stale)}).",
-            ["Stop", "Open next"],
-        ) != "Open next":
-            return
-        subprocess.run(["open", "-a", "Claude", files[i]])
-
-
 def main():
-    if len(sys.argv) >= 4 and sys.argv[1] == "pack":
-        pack(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4:])
-        return
-    if len(sys.argv) in (2, 3) and sys.argv[1] in ("status", "check"):
-        bundles = Path(sys.argv[2]) if len(sys.argv) == 3 else DEFAULT_BUNDLES
-        result = statuses(bundles)
-        for name, state in result.items():
-            print(f"{state:<9}{name}")
-        if sys.argv[1] == "check":
-            check(bundles, result)
-        sys.exit(0 if all(s == "current" for s in result.values()) else 1)
-    sys.exit(__doc__.split("\n\n")[1])
+    if len(sys.argv) < 4 or sys.argv[1] != "pack":
+        sys.exit(__doc__.split("\n\n")[1])
+    pack(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4:])
 
 
 if __name__ == "__main__":

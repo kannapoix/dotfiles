@@ -68,8 +68,7 @@
 
   claudeAiSkillsTool = pkgs.writers.writePython3Bin "claude-ai-skills" {libraries = [pkgs.python3Packages.pyyaml];} (builtins.readFile ../claude/bin/claude-ai-skills.py);
 
-  # A .skill per entry for the Claude desktop app to import, next to the
-  # unzipped folder the check compares with claude.ai's copy.
+  # A .skill per entry, for the Claude desktop app to import by hand.
   claudeAiSkillBundles = pkgs.runCommand "claude-ai-skills" {} ''
     ${claudeAiSkillsTool}/bin/claude-ai-skills pack ${../claude/skills} "$out" ${lib.escapeShellArgs claudeAiSkills}
   '';
@@ -399,15 +398,13 @@ in {
     description = "Host-specific Claude Code settings, deep-merged into the base settings.";
   };
 
-  options.modules.claude.claudeAiSkillsCheck = lib.mkEnableOption "the launchd agent that asks to upload skills claude.ai is missing or behind on";
-
   config = {
     home.sessionPath = ["$HOME/.local/bin"];
     # GNU coreutils and a current python3, ahead of macOS's /usr/bin in the
     # Bash tool's PATH (and the login shell's): Claude writes GNU forms such as
     # `head -c -1` and `timeout`, and /usr/bin/python3 (3.9) rejects a long
     # line holding multibyte text unless the script declares its encoding.
-    home.packages = [ghBodyEdit scopeDiagramPng claudeAiSkillsTool pkgs.coreutils pkgs.python3];
+    home.packages = [ghBodyEdit scopeDiagramPng pkgs.coreutils pkgs.python3];
     home.file =
       {
         ".local/share/claude-ai-skills".source = claudeAiSkillBundles;
@@ -432,24 +429,6 @@ in {
         '';
       }
     ];
-
-    # claude.ai has no upload API, so the upload is left to the user: the
-    # check asks to open whatever claude.ai is missing or behind on. The bundle
-    # path changes with the skills, so a switch that changes one reloads the
-    # agent and RunAtLoad asks right away; the daily run is the reminder.
-    launchd.agents.claude-ai-skills = {
-      enable = cfg.claudeAiSkillsCheck;
-      config = {
-        ProgramArguments = ["${claudeAiSkillsTool}/bin/claude-ai-skills" "check" "${claudeAiSkillBundles}"];
-        RunAtLoad = true;
-        StartCalendarInterval = [
-          {
-            Hour = 10;
-            Minute = 0;
-          }
-        ];
-      };
-    };
 
     programs.claude-code = {
       enable = true;
