@@ -58,7 +58,7 @@ Write the labels in the language of the issue.
 
 ## Draw
 
-Work in the session's scratchpad directory, or a `mktemp -d` directory when the session has none. The Write tool cannot create files in `~/Downloads`. If an earlier run left a script under `~/Downloads/<owner>-<repo>-<N>-*/`, copy it into the work directory and edit it there, so the placement already posted stays put.
+Work in the session's scratchpad directory, or a `mktemp -d` directory when the session has none. The Write tool cannot create files in `~/Downloads`. Write the script that draws the views in Ruby, building the SVG with ERB or plain string templates. If an earlier run left a script under `~/Downloads/<owner>-<repo>-<N>-*/`, copy it into the work directory and edit it there, in whatever language it is in, so the placement already posted stays put.
 
 Run the script so it writes one SVG per view next to itself, then rasterize:
 
