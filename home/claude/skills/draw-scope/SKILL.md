@@ -53,7 +53,7 @@ Write the labels in the language of the issue.
 
 - Every view shares one placement: the same parts, positions, and arrows. Views differ only in emphasis. Render all of them from one script, so the placement cannot drift between views.
 - In a PR view, parts from earlier PRs in the stack are already in, and parts from later PRs are not yet. Derive that from the assignment; do not decide it per picture.
-- Set `font-family="Noto Sans CJK JP"` and use font weights 400 and 700 only. The rasterizer loads only the Regular and Bold Noto Sans CJK collections and no system fonts: a family outside them renders without glyphs, another CJK family such as SC draws Chinese glyph forms, and another weight falls back to 400 or 700.
+- Use font weights 400 and 700 only; another weight falls back to 400 or 700. The rasterizer draws every family in Noto Sans CJK JP, so `font-family` can be left out, but a family naming another CJK language, such as Noto Sans CJK SC, draws that language's glyph forms.
 - The rasterizer is resvg, which renders static SVG: no `<foreignObject>` and no automatic text wrapping. Break long lines yourself.
 
 ## Draw

@@ -47,6 +47,12 @@
       --skip-system-fonts \
       --languages ja \
       --use-fonts-dir ${notoSansCjkRegularBold} \
+      --font-family 'Noto Sans CJK JP' \
+      --serif-family 'Noto Sans CJK JP' \
+      --sans-serif-family 'Noto Sans CJK JP' \
+      --cursive-family 'Noto Sans CJK JP' \
+      --fantasy-family 'Noto Sans CJK JP' \
+      --monospace-family 'Noto Sans CJK JP' \
       --background '#ffffff' \
       "$1" "$tmp/rgba.png"
     ${pkgs.pngquant}/bin/pngquant \
