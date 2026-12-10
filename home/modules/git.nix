@@ -14,8 +14,11 @@
   # stop if the tree changed, since that is the diff the reviewers approved.
   gitSquashFixups = pkgs.writeShellScript "git-squash-fixups" ''
     target=''${1:-${defaultBranch}}
-    git fetch origin "$target" || exit 1
-    base=$(git merge-base HEAD "origin/$target") || exit 1
+    if git rev-parse -q --verify "refs/remotes/origin/$target" >/dev/null || ! git rev-parse -q --verify "$target^{commit}" >/dev/null; then
+      git fetch origin "$target" || exit 1
+      target=origin/$target
+    fi
+    base=$(git merge-base HEAD "$target") || exit 1
     tree=$(git rev-parse 'HEAD^{tree}')
     git rebase --autosquash --update-refs "$base" || exit 1
     [ "$(git rev-parse 'HEAD^{tree}')" = "$tree" ] || { echo "the tree changed; compare with: git diff ORIG_HEAD HEAD" >&2; exit 1; }
