@@ -1,23 +1,30 @@
 {pkgs, ...}: let
   defaultBranch = "$(git symbolic-ref --short refs/remotes/origin/HEAD | cut -d/ -f2-)";
 
-  # Rebase onto origin/<base> (the PR's base, else the default branch) from
-  # the fork point in its reflog, or from the old head given, which leaves
-  # out the old commits of a base that was squashed or rebased.
+  fetchTargetIfOriginBranch = ''
+    if git rev-parse -q --verify "refs/remotes/origin/$target" >/dev/null || ! git rev-parse -q --verify "$target^{commit}" >/dev/null; then
+      git fetch origin "$target" || exit 1
+      target=origin/$target
+    fi
+  '';
+
+  # Rebase onto <base> (a branch on origin, by default the PR's base, else the
+  # default branch; or a commit) from the fork point in its reflog, or from the
+  # old head given, which leaves out the old commits of a base that was
+  # squashed or rebased.
   gitRb = pkgs.writeShellScript "git-rb" ''
     target=''${1:-$(gh pr view --json baseRefName -q .baseRefName 2>/dev/null || echo ${defaultBranch})}
-    git fetch origin "$target" || exit 1
-    if [ -n "''${2:-}" ]; then git rebase --onto "origin/$target" "$2"; else git rebase --fork-point "origin/$target"; fi
+    ${fetchTargetIfOriginBranch}
+    if [ -n "''${2:-}" ]; then git rebase --onto "$target" "$2"
+    elif [ -n "$(git rev-parse --symbolic-full-name "$target")" ]; then git rebase --fork-point "$target"
+    else git rebase "$target"; fi
   '';
 
   # Fold fixup!, squash!, and amend! commits in without moving the base, and
   # stop if the tree changed, since that is the diff the reviewers approved.
   gitSquashFixups = pkgs.writeShellScript "git-squash-fixups" ''
     target=''${1:-${defaultBranch}}
-    if git rev-parse -q --verify "refs/remotes/origin/$target" >/dev/null || ! git rev-parse -q --verify "$target^{commit}" >/dev/null; then
-      git fetch origin "$target" || exit 1
-      target=origin/$target
-    fi
+    ${fetchTargetIfOriginBranch}
     base=$(git merge-base HEAD "$target") || exit 1
     tree=$(git rev-parse 'HEAD^{tree}')
     git rebase --autosquash --update-refs "$base" || exit 1
