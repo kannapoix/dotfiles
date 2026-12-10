@@ -24,17 +24,12 @@
   # of gh edit and gh api PATCH.
   ghBodyEdit = pkgs.writers.writePython3Bin "gh-body-edit" {} (builtins.readFile ../claude/bin/gh-body-edit.py);
 
-  # The variable Noto CJK face in nixpkgs registers only Thin, and resvg then
-  # draws font-weight 400 and 700 as the same glyphs. Pin the JP face.
-  notoSansCjkJp = let
-    python = pkgs.python3.withPackages (ps: [ps.fonttools]);
-  in
-    pkgs.runCommand "noto-sans-cjk-jp" {nativeBuildInputs = [python];} ''
-      mkdir -p "$out"
-      python3 ${../claude/bin/instantiate-noto-cjk-jp.py} \
-        ${pkgs.noto-fonts-cjk-sans}/share/fonts/opentype/noto-cjk/NotoSansCJK-VF.otf.ttc \
-        "$out"
-    '';
+  # Copies rather than links, so the other five weights of the static package
+  # stay out of the closure.
+  notoSansCjkRegularBold = pkgs.runCommand "noto-sans-cjk-regular-bold" {} ''
+    mkdir -p "$out"
+    cp ${pkgs.noto-fonts-cjk-sans-static}/share/fonts/opentype/noto-cjk/NotoSansCJK-{Regular,Bold}.ttc "$out"/
+  '';
 
   # One opaque indexed PNG at the SVG's own pixel size, small enough to paste
   # into a GitHub body. White fills pixels the SVG leaves transparent. Quantizing
@@ -51,7 +46,7 @@
     ${pkgs.resvg}/bin/resvg \
       --skip-system-fonts \
       --languages ja \
-      --use-fonts-dir ${notoSansCjkJp} \
+      --use-fonts-dir ${notoSansCjkRegularBold} \
       --background '#ffffff' \
       "$1" "$tmp/rgba.png"
     ${pkgs.pngquant}/bin/pngquant \
