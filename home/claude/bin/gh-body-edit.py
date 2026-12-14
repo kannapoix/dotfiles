@@ -22,11 +22,13 @@ ABORT: <reason>, or FAIL.
 commits (.../pull/<N>/commits/<sha>) at the commits the pull request has
 now, after a force push. Each old commit is matched to a current one by
 subject, else by patch id; the short SHA shown in the link text changes
-with the URL. The pairs are printed to stderr first, and if any old
-commit has no match the run aborts and writes nothing. A link to a file
-at a commit (.../blob/<sha>/...) that is neither the pull request's nor
-on its base branch also aborts the run, naming the link: fix it with
---replace first.
+with the URL. A link to a file at a commit (.../blob/<sha>/...) that is
+neither the pull request's nor on its base branch is repinned the same
+way when the file is identical at the old and the new commit, so its
+line anchor still points at the same lines; a file that differs aborts
+the run, naming the link: fix it with --replace first. The pairs are
+printed to stderr first, and if any old commit has no match the run
+aborts and writes nothing.
 """
 
 import argparse
@@ -35,6 +37,7 @@ import json
 import re
 import subprocess
 import sys
+import urllib.parse
 
 
 def run(cmd, stdin=None):
@@ -132,6 +135,21 @@ def patch_id(owner_repo, sha):
     return out.split()[0] if out.strip() else None
 
 
+def file_oid(owner_repo, sha, path):
+    out = try_run(["git", "rev-parse", "--verify", "-q", f"{sha}:{path}"])
+    if out is None:
+        out = try_run(["gh", "api", f"repos/{owner_repo}/contents/"
+                       + urllib.parse.quote(path) + f"?ref={sha}",
+                       "--jq", ".sha"])
+    if out is None:
+        return None
+    return out.decode().strip() or None
+
+
+def blob_path(rest):
+    return urllib.parse.unquote(re.split(r"[#?]", rest[1:], maxsplit=1)[0])
+
+
 def on_base(owner_repo, base, sha):
     out = try_run(["gh", "api", f"repos/{owner_repo}/compare/{base}...{sha}",
                    "--jq", ".status"])
@@ -183,17 +201,13 @@ def relink(ident, repo):
     body = pr["body"]
     current = {c["oid"]: c["messageHeadline"] for c in pr["commits"]}
 
-    stale_blobs = list(dict.fromkeys(
-        m[2] + m[3] + m[4] for m in blob_link.finditer(body)
-        if m[3].lower() not in current
-        and not on_base(owner_repo, pr["baseRefName"], m[3])))
-    if stale_blobs:
-        abort("links to a file at a commit this PR no longer has: "
-              + ", ".join(stale_blobs) + "; fix them with --replace first")
-
+    stale_blobs = [m for m in blob_link.finditer(body)
+                   if m[3].lower() not in current
+                   and not on_base(owner_repo, pr["baseRefName"], m[3])]
     stale = list(dict.fromkeys(
-        m[3].lower() for m in commit_link.finditer(body)
-        if m[3].lower() not in current))
+        [m[3].lower() for m in commit_link.finditer(body)
+         if m[3].lower() not in current]
+        + [m[3].lower() for m in stale_blobs]))
     if not stale:
         print("OK: no change")
         sys.exit(0)
@@ -206,8 +220,23 @@ def relink(ident, repo):
                  if sha not in pairs]
     if unmatched:
         abort("no current commit matches " + ", ".join(unmatched))
-    return body, commit_link.sub(lambda m: swap_sha(m, pairs[m[3].lower()]),
-                                 body)
+
+    def same_file(m):
+        old, path = m[3].lower(), blob_path(m[4])
+        oid = file_oid(owner_repo, old, path)
+        return oid is not None and oid == file_oid(owner_repo, pairs[old],
+                                                   path)
+
+    changed = list(dict.fromkeys(
+        m[2] + m[3] + m[4] for m in stale_blobs if not same_file(m)))
+    if changed:
+        abort("links to a file that changed between the old commit and "
+              "its match: " + ", ".join(changed)
+              + "; fix them with --replace first")
+    new = commit_link.sub(lambda m: swap_sha(m, pairs[m[3].lower()]), body)
+    return body, blob_link.sub(
+        lambda m: swap_sha(m, pairs[m[3].lower()])
+        if m[3].lower() in pairs else m[0], new)
 
 
 def main():
