@@ -206,6 +206,29 @@
                 fi
               '';
             }
+            {
+              type = "command";
+              # A thread with a person's comment is resolved by its reviewer,
+              # whatever an Auto-fix event asks. The agent's own replies go out
+              # under the user's token, so the viewer's comments do not count.
+              command = ''
+                cmd=$(${pkgs.jq}/bin/jq -r '.tool_input.command // ""')
+                printf '%s' "$cmd" | ${pkgs.gnugrep}/bin/grep -q resolveReviewThread || exit 0
+                deny() {
+                  ${pkgs.jq}/bin/jq -nc --arg r "$1" \
+                    '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'
+                  exit 0
+                }
+                ids=$(printf '%s' "$cmd" | ${pkgs.gnugrep}/bin/grep -Eo 'PRRT_[[:alnum:]_-]+' | ${pkgs.coreutils}/bin/sort -u)
+                [ -n "$ids" ] || deny "This command resolves a review thread whose id (PRRT_...) is not written in it, so who commented on it cannot be checked. Write the thread id into the command itself."
+                for id in $ids; do
+                  people=$(gh api graphql -f id="$id" -f query='query($id: ID!) { viewer { login } node(id: $id) { ... on PullRequestReviewThread { comments(first: 100) { nodes { author { login __typename } } } } } }' \
+                    --jq '.data.viewer.login as $me | [.data.node.comments.nodes[].author | select(. == null or (.__typename != "Bot" and .login != $me)) | .login // "a deleted account"] | unique | join(", ")' 2>/dev/null) \
+                    || deny "Could not read who commented on review thread $id, so it stays unresolved. Tell the user and leave it."
+                  [ -z "$people" ] || deny "Review thread $id has a comment by $people. A thread with a person's comment is resolved by its reviewer, not by the agent: tell the user in one line and leave it."
+                done
+              '';
+            }
           ];
         }
       ];
