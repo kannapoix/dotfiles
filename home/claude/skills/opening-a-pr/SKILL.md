@@ -81,7 +81,7 @@ The person edits the description on the web while you work, so every change goes
 gh-body-edit pr <N> --replace old.md new.md
 ```
 
-The files hold the exact text and live in the scratchpad. Change only the part asked for, never the whole body from a draft, and nothing you were not asked to change: an instruction to squash, rebase, or push does not include permission to touch the description. When the person asks for the description's links to follow a force push, `gh-body-edit pr <N> --relink-commits` repins the links to the PR's commits; a link to a file at a commit the PR no longer has stops it, and is fixed first with `--replace`.
+The files hold the exact text and live in the scratchpad. Change only the part asked for, never the whole body from a draft, and nothing you were not asked to change: an instruction to squash, rebase, or push does not include permission to touch the description. Repinning links is not a change to the description: after a `git push-f`, a hook runs `gh-body-edit pr <N> --relink-commits`, which points the links to the PR's commits, and to lines of a file unchanged since, at the commits the PR has now. A link it cannot repin, to a file that changed, is reported and fixed with `--replace` on the person's yes.
 
 ## Do not
 

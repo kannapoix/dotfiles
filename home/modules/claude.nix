@@ -232,6 +232,37 @@
           ];
         }
       ];
+      PostToolUse = [
+        {
+          matcher = "Bash";
+          hooks = [
+            {
+              type = "command";
+              # Links to the PR's own commits go stale with every force push.
+              # Repinning them changes no text of the description, so it runs
+              # here without asking; what it cannot repin goes back to Claude.
+              # It runs only once the PR's head is the local HEAD, which is
+              # what a git push-f that went through leaves.
+              command = ''
+                input=$(cat)
+                cmd=$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -r '.tool_input.command // ""')
+                run=$(printf '%s' "$cmd" | ${pkgs.gnugrep}/bin/grep -Eo '(^|[^[:alnum:]_-])git( +-C +[^ ;&|]+)* +push-f([^[:alnum:]_-]|$)' | ${pkgs.coreutils}/bin/head -n 1)
+                [ -n "$run" ] || exit 0
+                dir=$(printf '%s' "$run" | ${pkgs.gnugrep}/bin/grep -Eo -- '-C +[^ ;&|]+' | ${pkgs.coreutils}/bin/tail -n 1 | ${pkgs.gnused}/bin/sed 's/^-C *//')
+                cd "$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -r '.cwd // "."')" && cd "''${dir:-.}" || exit 0
+                pr=$(gh pr view --json number,state,headRefOid --jq 'select(.state == "OPEN") | "\(.number) \(.headRefOid)"' 2>/dev/null) || exit 0
+                [ -n "$pr" ] || exit 0
+                set -- $pr
+                [ "$2" = "$(git rev-parse HEAD 2>/dev/null)" ] || exit 0
+                out=$(${ghBodyEdit}/bin/gh-body-edit pr "$1" --relink-commits 2>&1)
+                case "$out" in *"OK: no change"*) exit 0 ;; esac
+                ${pkgs.jq}/bin/jq -nc --arg n "$1" --arg out "$out" \
+                  '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: ("After git push-f, gh-body-edit pr \($n) --relink-commits ran on the PR description:\n\($out)\nOn OK, say in one line that the links were repinned. On ABORT, the links it names still point at commits the PR no longer has: tell the user which, and fix them with --replace only on their go-ahead.")}}'
+              '';
+            }
+          ];
+        }
+      ];
       Stop = [
         {
           hooks = [
