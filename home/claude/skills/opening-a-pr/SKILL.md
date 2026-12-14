@@ -20,9 +20,11 @@ A reviewer reads the description once, before the code, to learn why the change 
 <optional parts>
 
 ## 変更点
-<only when the change spans several files or steps>
-- [<path>](<link pinned to the commit SHA>): <one phrase>
-<mark the central file; name files not to read, such as generated code>
+<only when the change spans several commits, files, or steps; one heading per commit, in order>
+### 1. <one-line summary>: [<short SHA>](https://github.com/<owner>/<repo>/pull/<N>/commits/<full SHA>)
+<only what the commit message does not say, such as what stays the same; nothing when the message says it all>
+- [<short SHA>](https://github.com/<owner>/<repo>/pull/<N>/commits/<full SHA>): <a commit added later: what it changes and what found the need>
+<name files not to read, such as generated code>
 
 ## 手順
 <only when a person runs something: the merge order, an apply, a check before merge>
@@ -47,7 +49,7 @@ Each goes after 背景, and only when its rule holds:
 - **全体像**: the issue is split into several PRs, or this PR is stacked. A mermaid diagram of the PRs with this one highlighted, and a one-line legend for the colors.
 - **流れの図**: the change spans several components along one call flow. A sequence diagram with this PR's part in a box.
 - **設計の変更**: the change departs from the issue, a design doc, or the spec. Before, after, and why. Design is settled before the code, so this part is the exception.
-- **選ばなかった案**: an approach that looks like the first choice, such as the one the official documentation recommends or the usual way, was not taken. Not for every alternative a reviewer might think of, and not when a code comment already gives the reason.
+- **方針**: an approach that looks like the first choice, such as the one the official documentation recommends or the usual way, was not taken. One `###` heading per decision, named for what was decided ("how X reaches Y"); under it the approach taken, then why. The approach not taken appears only inside that reason (「〜ではなく」「〜では…ため」), since a reviewer reads first what the change does. Not for every alternative a reviewer might think of, and not when a code comment already gives the reason.
 
 The description stays within 40 lines, counting non-empty lines outside diagrams, code blocks, and tables, optional parts included.
 
@@ -55,14 +57,14 @@ After writing it, report one line for the conditional sections and optional part
 
 ```
 入れた: 全体像(PR を積んでいる)、変更点(3つのパッケージにまたがる)
-入れなかった: 流れの図(1つのファイルで閉じている)、設計の変更(issue のとおり)、選ばなかった案(なし)、手順(人が実行するものがない)
+入れなかった: 流れの図(1つのファイルで閉じている)、設計の変更(issue のとおり)、方針(なし)、手順(人が実行するものがない)
 ```
 
 ## Writing
 
 - A term a reader would look up is linked once, at its first occurrence, to its official documentation. Open the page and confirm the term is on it before linking. Prefer the documentation to a link into source, and for a locked dependency, the page for the locked version where one exists.
 - A value not yet measured is written as 「未計測。#N で計測して決める」, with no predicted number or table.
-- A claim about what the code or the system does that a reviewer's judgement rests on, in 背景, 設計の変更, or 選ばなかった案, carries its evidence: a link to the lines pinned to a commit SHA, or the command and the line of its output that shows it. A claim with neither is cut, or marked 「未確認」. An agent's account can be confidently wrong, and the link lets a reviewer check it in one click.
+- A claim about what the code or the system does that a reviewer's judgement rests on, in 背景, 設計の変更, or 方針, carries its evidence: a link to the lines pinned to a commit SHA, or the command and the line of its output that shows it. A claim with neither is cut, or marked 「未確認」. An agent's account can be confidently wrong, and the link lets a reviewer check it in one click.
 - A decision made with the user during the session goes into the description when it is made, not at the end. So does the answer to a question the person asks about the change, when a reviewer would need it too: a question asked once is one the description should have answered.
 
 ## Steps a person runs
