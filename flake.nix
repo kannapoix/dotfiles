@@ -58,6 +58,7 @@
       flake = false;
     };
     nixpkgs-direnv.url = "github:NixOS/nixpkgs/5b5b46259bef947314345ab3f702c56b7788cab8";
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     # pstack's principles, read by the entry skill. Pinned in the URL so that
     # `nix flake update` never moves it: a bump is a hand edit made after
     # reading the upstream diff of pstack/skills/principle-*.
