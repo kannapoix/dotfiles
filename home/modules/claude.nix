@@ -74,8 +74,24 @@
     ${claudeAiSkillsTool}/bin/claude-ai-skills pack ${../claude/skills} "$out" ${lib.escapeShellArgs claudeAiSkills}
   '';
 
+  statusLineScript = pkgs.writeShellScript "claude-statusline" ''
+    input=$(cat)
+    cwd=$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -r '.workspace.current_dir // .cwd')
+    model=$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -r '.model.display_name')
+    branch=$(${pkgs.git}/bin/git -C "$cwd" --no-optional-locks symbolic-ref --short HEAD 2>/dev/null \
+      || ${pkgs.git}/bin/git -C "$cwd" --no-optional-locks rev-parse --short HEAD 2>/dev/null)
+    short=''${cwd/#$HOME/\~}
+    printf '\033[36m%s\033[0m' "$short"
+    [ -n "$branch" ] && printf ' \033[32m%s\033[0m' "$branch"
+    printf ' \033[35m%s\033[0m' "$model"
+  '';
+
   baseSettings = {
     attribution.commit = "";
+    statusLine = {
+      type = "command";
+      command = "${statusLineScript}";
+    };
     # The Bash tool otherwise runs the login shell (zsh here) with its profile
     # snapshotted in, so bash scripts trip over zsh's parsing, word splitting,
     # and the path array. The override is read by the CLI and the desktop app
