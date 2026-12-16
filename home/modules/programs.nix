@@ -12,6 +12,8 @@
   pkgs-unstable = import inputs.nixpkgs-unstable {inherit (pkgs.stdenv.hostPlatform) system;};
 in {
   home.packages = [pkgs-unstable.revdiff];
+  # Not a config file: revdiff's theme picker writes to its own.
+  home.sessionVariables.REVDIFF_WRAP = "true";
 
   programs.fzf = {
     enable = true;
