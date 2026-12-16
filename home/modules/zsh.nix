@@ -35,6 +35,14 @@
       '';
     };
 
+    # Rex exports its CLI's directory as REX_BIN_DIR. An entry in the PATH it
+    # passes would be lost: nix-darwin's /etc/zshenv replaces PATH.
+    profileExtra = ''
+      if [[ -n ''${REX_BIN_DIR:-} ]]; then
+        path+=("$REX_BIN_DIR")
+      fi
+    '';
+
     # After shellAliases (1100) so agent unaliases win over future aliases too.
     initContent = lib.mkOrder 1200 ''
       if [[ -n ''${CLAUDECODE:-} || -n ''${CURSOR_AGENT:-} ]]; then
