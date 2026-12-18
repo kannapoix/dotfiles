@@ -390,6 +390,11 @@ in {
         # the LICENSE. Like ~/.claude/principles, it sits outside
         # ~/.claude/skills, so none of it loads on its own.
         ".claude/pstack".source = "${inputs.cursor-plugins}/pstack";
+        # The same version as a plugin, for its agents (pstack:comment-sicko,
+        # pstack:poteto-agent). Claude Code loads a folder here that holds
+        # .claude-plugin/plugin.json as <name>@skills-dir, unless a plugin of
+        # the same name is installed from a marketplace: that one wins.
+        ".claude/skills/pstack".source = "${inputs.cursor-plugins}/harness/pstack/claude-code";
       }
       // lib.listToAttrs (map (name: lib.nameValuePair ".claude/principles/${name}" {source = ownPrinciplesDir + "/${name}";}) ownPrinciples);
 

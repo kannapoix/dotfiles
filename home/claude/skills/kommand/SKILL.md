@@ -80,7 +80,7 @@ Routing below picks a skill for the kind of request; these are the moments that 
 - A fork you could settle by running something → prototype it per the **Prototype** playbook instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Japanese text someone else reads → the **japanese-writing** skill. Writing a PR description → the **opening-a-pr** skill. A Notion page → the **notion-writing** skill. English docs and commit messages → **technical-writing**. Other English prose → **unslop**.
-- Before review → **no-comments**. It asks for a `comment-sicko` subagent, which this setup does not register: start a `general-purpose` agent instead and tell it to read `~/.claude/pstack/agents/comment-sicko.md` and act as that agent.
+- Before review → **no-comments**.
 - Showing that a change works in the real thing → the **run** skill, the built-in browser, or the project's own commands, such as its API tests.
 - A number you measured → **benchmark-checklist**.
 - PR status → the **Babysit** playbook, under its override below.
