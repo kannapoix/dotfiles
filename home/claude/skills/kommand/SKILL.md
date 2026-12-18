@@ -65,7 +65,7 @@ Each body is `~/.claude/pstack/skills/<name>/SKILL.md`, with `<name>` the one in
 
 Each body is `~/.claude/principles/<name>/SKILL.md`, with `<name>` the one in backticks.
 
-- **Rest Claims on Evidence** (`principle-rest-claims-on-evidence`). Calling a bug fixed, and before any claim leaves the session in a reply, a generated page, or memory. Name the cause with its evidence, and state only what you read.
+- **Rest Claims on Evidence** (`principle-rest-claims-on-evidence`). Starting work from an issue or plan, calling a bug fixed, and before any claim leaves the session in a reply, a generated page, or memory. Name the cause with its evidence, and state only what you read.
 
 ## Non-negotiables
 
@@ -95,7 +95,7 @@ Routing below picks a skill for the kind of request; these are the moments that 
 When the request is one of these, load that skill with the Skill tool and follow it. The principles above still apply inside it.
 
 - Shaping work into a spec or issues, or carrying a changed decision into sibling issues → **write-issue**.
-- Carrying out one issue → **work-issue**.
+- Carrying out one issue → the playbook below that fits (Feature, Bug fix, or Refactoring) with its override, not **work-issue**.
 - Writing or changing a PR description → **opening-a-pr**.
 - Where a PR or issue stands after review, what is left, whether it can merge or close → **close-out**.
 - Review comments on the user's own PR, or whether a comment holds → **address-review**.
@@ -106,7 +106,7 @@ When the request is one of these, load that skill with the Skill tool and follow
 - Stress-testing a plan or decision → **grilling**. An idea still vague → **idea-refine**.
 - Several questions, decisions, or fixes to settle in order → **one-by-one**.
 
-A request one of these skills fits goes to that skill even when a playbook also fits: an issue to implement to work-issue, review comments on a PR to address-review, an issue or a plan to write-issue. A request that fits none of them goes to the playbook below that fits, and one that fits no playbook either is worked on directly.
+A request one of these skills fits goes to that skill even when a playbook also fits: review comments on a PR to address-review, an issue or a plan to write-issue. A request that fits none of them goes to the playbook below that fits, and one that fits no playbook either is worked on directly.
 
 ## Playbooks
 
@@ -118,6 +118,7 @@ Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensic
 
 ### Overrides
 
+- **Feature**, **Bug fix**, **Refactoring**, when carrying out an issue: after **no-comments**, run `/code-review` once, without `--fix`, and fix only the findings that matter to the person who uses the change; report the rest. Then commit and start the `verifier` subagent with only the issue, the base, and the branch: your account of the work would steer it.
 - **Babysit**: use `check` mode only. CI failures, conflicts, and bot comments are left to the desktop app's Auto-fix or `/steward`, and human review comments to the user through address-review; report them, do not act on them. When `scripts/watch-pr/watch-pr --status-only` does not run (it needs a `bun install` in the pstack folder, which is a read-only nix store path), build the same report from `gh pr view` and `gh pr checks`.
 
 ## Do not
