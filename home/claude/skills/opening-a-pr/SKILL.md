@@ -20,11 +20,9 @@ A reviewer reads the description once, before the code, to learn why the change 
 <optional parts>
 
 ## 変更点
-<only when the change spans several commits, files, or steps; one heading per commit, in order>
+<only when there is something to say that the commit messages do not, such as what stays the same or a generated file not to read>
 コミットメッセージに詳細あり
-### 1. <one-line summary>: [<short SHA>](https://github.com/<owner>/<repo>/pull/<N>/commits/<full SHA>)
-<only what the commit message does not say, such as what stays the same or a generated file not to read>
-- [<short SHA>](https://github.com/<owner>/<repo>/pull/<N>/commits/<full SHA>): <a commit added later: what it changes and what found the need>
+- <one such point>
 
 ## 手順
 <only when a person runs something: the merge order, an apply, a check before merge>
@@ -54,7 +52,7 @@ Each goes after 背景, and only when its rule holds:
 The description stays within 40 lines, counting non-empty lines outside diagrams, code blocks, and tables, optional parts included. After writing it, report one line for the conditional sections and optional parts put in and one for those left out, each with its reason, so the user can add or remove one by name:
 
 ```
-入れた: 全体像(PR を積んでいる)、変更点(3つのパッケージにまたがる)
+入れた: 全体像(PR を積んでいる)、変更点(生成されたファイルは読まなくてよい)
 入れなかった: 流れの図(1つのファイルで閉じている)、設計の変更(issue のとおり)、方針(なし)、手順(人が実行するものがない)
 ```
 
@@ -62,7 +60,7 @@ The description stays within 40 lines, counting non-empty lines outside diagrams
 
 - A term a reader would look up is linked once, at its first occurrence, to its official documentation. Open the page and confirm the term is on it before linking. Prefer the documentation to a link into source, and for a locked dependency, the page for the locked version where one exists.
 - A value not yet measured is written as 「未計測。#N で計測して決める」, with no predicted number or table.
-- Any code named (a file, definition, job, or test), and any claim about behavior that a reviewer's judgement rests on, links to its lines pinned to a commit SHA: the PR's head, or the base for the state before the change. A claim may show the command and its output line instead; with neither, cut it or mark it 「未確認」.
+- Any code named (a file, definition, job, or test), and any claim about behavior that a reviewer's judgement rests on, links to its lines at a commit that stays: one on the default branch, or an upstream tag for a dependency. Code that only this PR has is named by its path, without a link: the diff shows it. A claim may show the command and its output line instead; with none of these, cut it or mark it 「未確認」.
 - Refer to another PR or issue only where the reader needs it to review or merge this one, as with a stack's base: GitHub expands it to its title, which breaks up the sentence.
 - A decision made with the user during the session goes into the description when it is made, not at the end. So does the answer to a question the person asks about the change, when a reviewer would need it too: a question asked once is one the description should have answered.
 
@@ -80,9 +78,10 @@ The person edits the description on the web while you work, so every change goes
 gh-body-edit pr <N> --replace old.md new.md
 ```
 
-The files hold the exact text and live in the scratchpad. Change only the part asked for, never the whole body from a draft, and nothing you were not asked to change: an instruction to squash, rebase, or push does not include permission to touch the description. Repinning links is not a change to the description: after a `git push-f`, a hook runs `gh-body-edit pr <N> --relink-commits`, which points the links to the PR's commits, and to lines of a file unchanged since, at the commits the PR has now. A link it cannot repin, to a file that changed, is reported and fixed with `--replace` on the person's yes.
+The files hold the exact text and live in the scratchpad. Change only the part asked for, never the whole body from a draft, and nothing you were not asked to change: an instruction to squash, rebase, or push does not include permission to touch the description.
 
 ## Do not
 
+- Do not put the SHA of one of the PR's own commits in the description, as text or in a link: the commit history already shows them, and a force push makes them stale.
 - Do not write out a worked example of a premise; link to where it is.
 - Do not put the verifier's verdict, a reviewer that could not run, or other notes for the person who ran you in the description; they go in the session report.
