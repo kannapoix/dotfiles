@@ -8,6 +8,11 @@
     home-manager
   ];
 
+  environment.variables = {
+    EDITOR = "vim";
+    VISUAL = "vim";
+  };
+
   nix.settings.experimental-features = "nix-command flakes";
 
   system.configurationRevision = inputs.self.rev or inputs.self.dirtyRev or null;

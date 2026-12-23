@@ -12,11 +12,6 @@
     setOptions = ["NONOMATCH" "NO_EXTENDED_GLOB"];
     # Prezto sets LESS only when it is empty; this is its default without -S (chop long lines).
     sessionVariables.LESS = "-g -i -M -R -w -X -z-4";
-    # nix-darwin's environment sets EDITOR=nano, and Prezto copies it into VISUAL.
-    # hunk reads only EDITOR and, for a program named code, opens the line without
-    # waiting; tools that wait for the editor to close read VISUAL first.
-    sessionVariables.EDITOR = "code";
-    sessionVariables.VISUAL = "vim";
     prezto = {
       enable = true;
       pmodules = [

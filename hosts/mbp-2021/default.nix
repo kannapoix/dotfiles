@@ -10,6 +10,11 @@
     home-manager
   ];
 
+  environment.variables = {
+    EDITOR = "vim";
+    VISUAL = "vim";
+  };
+
   nix.settings.experimental-features = "nix-command flakes";
 
   # Set Git commit hash for darwin-version.
