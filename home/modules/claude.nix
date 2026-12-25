@@ -263,6 +263,11 @@
               # keeps the earlier message's language, and Japanese when there
               # is none. A transcript with no typed message, as from claude -p,
               # is left alone.
+              #
+              # The same pass looks for issues and PRs written as a bare #N
+              # rather than a link, so a reply with both problems is rewritten
+              # once. An all-digit hex color of three or four digits reads the
+              # same as an issue number and is reported too.
               command = ''
                 input=$(cat)
                 [ "$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -r '.stop_hook_active // false')" = true ] && exit 0
@@ -271,6 +276,15 @@
                 ${pkgs.coreutils}/bin/tail -n 2000 "$transcript" | ${pkgs.jq}/bin/jq -Rrn '
                   def text: if type == "string" then . else (map(select(.type? == "text") | .text) | join("\n")) end;
                   def prose: gsub("(?s)<system-reminder>.*?</system-reminder>|<command-[a-z]+>.*?</command-[a-z]+>|```.*?```|`[^`\n]*`|https?://[^\\s)>\\]]+"; " ");
+                  def unlinked:
+                    gsub("(?s)(^|\\n)[ \\t]*(?<fence>`{3,}|~{3,}).*?(\\n[ \\t]*\\k<fence>|\\z)"; "\n")
+                    | gsub("(^|\\n)[ \\t]*>[^\\n]*"; "\n")
+                    | gsub("(?<ticks>`+)[^`\\n](.*?[^`\\n])??\\k<ticks>(?!`)"; " ")
+                    | gsub("\\[([^\\[\\]\\n]|\\[[^\\[\\]\\n]*\\])*\\]\\([^)\\n]*\\)"; " ")
+                    | gsub("https?://[!-~]+"; " ");
+                  def bare_refs:
+                    [unlinked | scan("(?:(?<![A-Za-z0-9_&#/])|(?<=[0-9]/)|(?<=PR)|(?<=[Ii]ssue))#[1-9][0-9]{0,4}(?![0-9A-Za-z_]|-[A-Za-z])")]
+                    | reduce .[] as $r ([]; if index($r) then . else . + [$r] end);
                   def cjk: [scan("[\\p{Han}\\p{Hiragana}\\p{Katakana}]")] | length;
                   def letters: [scan("\\p{L}")] | length;
                   reduce (inputs | fromjson? | objects) as $l ({seen: false, user: null, reply: null};
@@ -285,8 +299,17 @@
                   | select(.seen and .reply != null)
                   | (.user // "日本語" | [cjk, letters]) as [$uc, $ul]
                   | (.reply | prose | [cjk, letters]) as [$rc, $rl]
-                  | select($uc * 10 >= $ul * 3 and $rl >= 40 and $rc * 10 < $rl)
-                  | {decision: "block", reason: "The last reply is not in Japanese, the language of the latest message from the user. Write it again in Japanese, keeping code, identifiers, commands, and quotations as they are, and call no tool for it."}'
+                  | (.reply | bare_refs) as $refs
+                  | [
+                      (if $uc * 10 >= $ul * 3 and $rl >= 40 and $rc * 10 < $rl then
+                        "The last reply is not in Japanese, the language of the latest message from the user. Write it again in Japanese, keeping code, identifiers, commands, and quotations as they are."
+                      else empty end),
+                      (if ($refs | length) > 0 then
+                        "The last reply names GitHub issues or PRs without a link: \($refs | join(", ")). Write it again in full with every mention as a markdown link, repeated ones included, like [#N](https://github.com/OWNER/REPO/issues/N); GitHub redirects that URL when N is a PR. Reword a #N that is not an issue or PR."
+                      else empty end)
+                    ]
+                  | select(length > 0)
+                  | {decision: "block", reason: (. + ["Call no tool for it."] | join(" "))}'
               '';
             }
           ];
